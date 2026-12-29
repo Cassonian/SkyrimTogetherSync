@@ -290,7 +290,6 @@ namespace TS::Beta
 		cursor = 0;
 		nextHello = nextScan = {};
 		QuestSync::Reset();
-		ItemSync::ResetMotion();
 	}
 
 	void Tick()
@@ -324,7 +323,6 @@ namespace TS::Beta
 		}
 		if (now >= nextHello) {
 			QuestSync::SendHello();
-			ItemSync::SendHello();
 			nextHello = now + 90s;
 		}
 		QuestSync::Tick();
@@ -336,9 +334,13 @@ namespace TS::Beta
 			nextLine = now + 500ms;
 			ShareLines();
 		}
+		// Lite: the nearby-NPC scan only feeds seat/corpse corrections and diagnostics, which are off.
 		if (now >= nextScan) {
 			nextScan = now + 2s;
-			Scan();
+			const auto& cfg = Settings::Get();
+			if (cfg.seats || cfg.corpses || cfg.diagnostics || cfg.recovery) {
+				Scan();
+			}
 		}
 	}
 }

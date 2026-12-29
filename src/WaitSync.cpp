@@ -146,6 +146,41 @@ namespace TS::WaitSync
 			return std::format("until {:02}:{:02}", h, m);
 		}
 
+		// Lite: the current date and time, like the vanilla wait menu shows it.
+		// e.g. "4:28 PM, 17th of Last Seed, 4E 201"
+		std::string NowText()
+		{
+			static constexpr std::array<const char*, 12> kMonths{
+				"Morning Star", "Sun's Dawn", "First Seed", "Rain's Hand", "Second Seed", "Midyear",
+				"Sun's Height", "Last Seed", "Hearthfire", "Frostfall", "Sun's Dusk", "Evening Star"
+			};
+			const auto* calendar = RE::Calendar::GetSingleton();
+			if (!calendar || !calendar->gameHour || !calendar->gameDay || !calendar->gameMonth || !calendar->gameYear) {
+				return {};
+			}
+			const double hour = std::fmod(std::max(0.0, static_cast<double>(calendar->gameHour->value)), 24.0);
+			int          h = static_cast<int>(hour);
+			const int    m = std::clamp(static_cast<int>((hour - h) * 60.0), 0, 59);
+			const char*  ampm = h < 12 ? "AM" : "PM";
+			h %= 12;
+			if (h == 0) {
+				h = 12;
+			}
+			const int day = std::max(1, static_cast<int>(calendar->gameDay->value));
+			const int month = std::clamp(static_cast<int>(calendar->gameMonth->value), 0, 11);
+			const int year = static_cast<int>(calendar->gameYear->value);
+			const char* suffix = "th";
+			if (day % 100 < 11 || day % 100 > 13) {
+				switch (day % 10) {
+				case 1: suffix = "st"; break;
+				case 2: suffix = "nd"; break;
+				case 3: suffix = "rd"; break;
+				default: break;
+				}
+			}
+			return std::format("{}:{:02} {}, {}{} of {}, 4E {}", h, m, ampm, day, suffix, kMonths[month], year);
+		}
+
 		// ---- message boxes ----
 
 		class Callback final : public RE::IMessageBoxCallback
@@ -271,7 +306,10 @@ namespace TS::WaitSync
 			buttons.push_back(std::format("Until morning ({})", HoursText(untilMorning)));
 			buttons.push_back(std::format("Until evening ({})", HoursText(untilEvening)));
 			buttons.emplace_back("Cancel");
-			Ask("Wait with the party\n\nHow long? Everyone in the party has to agree, then you all wait together.", buttons,
+			const auto nowText = NowText();
+			Ask(std::format("{}Wait with the party\n\nHow long? Everyone in the party has to agree, then you all wait together.",
+					nowText.empty() ? std::string() : nowText + "\n\n"),
+				buttons,
 				[untilMorning, untilEvening](std::uint8_t a_button) {
 					if (a_button < kHours.size()) {
 						Request(kHours[a_button]);
@@ -305,7 +343,10 @@ namespace TS::WaitSync
 			}
 			g_deciding = a_id;
 			const auto who = DisplayName(a_requester);
-			Ask(std::format("{} wants the party to wait {}, {}.", who, HoursText(a_hours), UntilText(a_hours)), { "Wait", "Not now" },
+			const auto nowText = NowText();
+			Ask(std::format("{}{} wants the party to wait {}, {}.", nowText.empty() ? std::string() : nowText + "\n\n",
+					who, HoursText(a_hours), UntilText(a_hours)),
+				{ "Wait", "Not now" },
 				[a_id, vote, who](std::uint8_t a_button) {
 					if (g_deciding != a_id) {
 						return;  // cancelled while the question was up

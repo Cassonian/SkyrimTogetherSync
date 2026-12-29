@@ -1,3 +1,18 @@
+# TogetherSync Lite (quests + waiting only)
+
+A trimmed-down build of [TogetherSync](https://github.com/Eoinknd16/SkyrimTogetherSync) by Eoinknd16, made for a private two-player game. It keeps only:
+
+- **Shared quests** (quest starts, stages and catch-up when someone joins).
+- **Waiting together** (press the Wait key; once everyone agrees, the whole party waits). The wait pop-up shows the current in-game time and date at the top, like the vanilla wait menu (press Cancel if you only wanted to check the time).
+
+Everything else is switched off in code (`src/Settings.cpp`), whatever the settings files or the Esc menu say: keys, map markers, locks, alchemy, words of power, houses, world items and physics, the personal chest, the news feed, name tags, party frames, pings, and all Beta extras (live motion, subtitles, seat/corpse alignment, diagnostics, recovery, interactions, destruction). Nothing is drawn on the HUD. Game messages (top-left) for quest progress and waits remain and can be turned off with "Messages" in the menu.
+
+Install it **instead of** TogetherSync, never together; both players need the same build. Requirements are the same as the original (Skyrim 1.7.104, SKSE 2.3.x, Skyrim Together Reborn 1.8.4, STR Plugin Messaging API with the server relay on the host). TogetherSync.esp is kept so anything stored in the original's personal chest isn't lost.
+
+Licensed under GPL-3.0-or-later like the original. All credit for the code goes to Eoinknd16; changes in this build: `src/main.cpp`, `src/NameTags.cpp`, `src/Beta.cpp`, `src/Settings.cpp`, `src/WaitSync.cpp`, `package/MCM/Config/TogetherSync/config.json`.
+
+---
+
 # TogetherSync 0.13 beta
 
 Use matching builds on a private, trusted server. The relay broadcasts across the server, including other parties. Back up your .ess and .skse files together, use disposable saves, and keep the previous mod and configuration for rollback. To roll back, restore those saves and files together. Do not mix builds.

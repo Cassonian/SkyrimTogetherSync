@@ -204,6 +204,30 @@ namespace TS
 		fresh.nameTagFontSize = std::clamp(fresh.nameTagFontSize, 10, 48);
 		fresh.partyHudFontSize = std::clamp(fresh.partyHudFontSize, 10, 48);
 
+		// TogetherSync Lite: only quest sync and waiting together. Everything else is forced
+		// off here, whatever the settings files or the Esc menu say.
+		fresh.syncKeys = false;
+		fresh.syncMapMarkers = false;
+		fresh.syncLocks = false;
+		fresh.syncAlchemy = false;
+		fresh.syncWords = false;
+		fresh.syncHouses = false;
+		fresh.syncItems = false;
+		fresh.syncMovedObjects = false;
+		fresh.newsFeed = false;
+		fresh.nameTags = false;
+		fresh.partyHud = false;
+		fresh.pings = false;
+		fresh.partyChest = false;
+		fresh.liveMotion = false;
+		fresh.dialogue = false;
+		fresh.diagnostics = false;
+		fresh.seats = false;
+		fresh.corpses = false;
+		fresh.recovery = false;
+		fresh.interactions = false;
+		fresh.destruction = false;
+
 		*this = std::move(fresh);
 		g_fileTimes = CurrentFileTimes();
 

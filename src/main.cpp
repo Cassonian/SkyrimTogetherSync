@@ -28,19 +28,15 @@ namespace TS
 		// Pick up changes made in the Esc menu.
 		if (now - lastSettingsCheck > std::chrono::seconds(2)) {
 			lastSettingsCheck = now;
-			if (Settings::Get().ReloadIfChanged()) {
-				HouseSync::OnSettingsReloaded();
-			}
+			Settings::Get().ReloadIfChanged();
 		}
 		// Learn (and keep confirming) our own name as the party sees it.
 		if (State::inGame && now - lastWhoAmI > std::chrono::seconds(60)) {
 			lastWhoAmI = now;
 			Net::DiscoverOwnName();
 		}
+		// Lite: Beta::Tick drives quest sync (QuestSync::Tick). Words, houses and items are not used.
 		Beta::Tick();
-		WordSync::Tick();
-		HouseSync::Tick();
-		ItemSync::Tick();
 	}
 }
 
@@ -65,29 +61,14 @@ namespace
 	{
 		TS::Beta::Reset();
 		TS::State::inGame = true;
-		TS::WorldSync::OnGameReady();
-		TS::NewsFeed::OnGameReady();
-		TS::WordSync::OnGameReady();
-		TS::HouseSync::OnGameReady();
-		TS::ItemSync::OnGameReady();
 		TS::WaitSync::OnGameReady();
 		if (!TS::Net::TryInit()) {
-			TS::Notify("TogetherSync: STR Plugin Messaging API not found - sharing is off");
+			TS::Notify("TogetherSync Lite: STR Plugin Messaging API not found - sharing is off");
 			return;
 		}
-		// Ask the rest of the party for their quests and keys, and share ours.
+		// Ask the rest of the party for their quest progress, and share ours.
 		TS::QuestSync::SendHello();
-		TS::KeySync::SendHello();
-		TS::WorldSync::SendHello();
-		TS::WordSync::SendHello();
-		TS::HouseSync::SendHello();
-		TS::ItemSync::SendHello();
 		TS::QuestSync::BroadcastSnapshot();
-		TS::KeySync::BroadcastSnapshot();
-		TS::WorldSync::BroadcastSnapshot();
-		TS::WordSync::BroadcastSnapshot();
-		TS::HouseSync::BroadcastSnapshot();
-		TS::ItemSync::BroadcastSnapshot();
 	}
 
 	void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
@@ -96,26 +77,15 @@ namespace
 		case SKSE::MessagingInterface::kDataLoaded:
 			TS::Settings::Get().Load();
 			TS::Net::RegisterChannel("togethersync.me.v1", [](TS::Net::Incoming&&) {});  // see Net::DiscoverOwnName
+			// TogetherSync Lite: only quest sync and waiting together.
 			TS::QuestSync::Install();
-			TS::Beta::Install();
-			TS::KeySync::Install();
-			TS::WorldSync::Install();
-			TS::NewsFeed::Install();
-			TS::NameTags::Install();
-			TS::PartyChest::Install();
-			TS::WordSync::Install();
-			TS::HouseSync::Install();
-			TS::ItemSync::Install();
+			TS::Beta::Install();     // runs quest sync's timer and catch-up; its extras are forced off in Settings.cpp
+			TS::NameTags::Install(); // only used as the per-frame tick; it draws nothing in Lite (see NameTags.cpp)
 			TS::WaitSync::Install();
 			// When another player's character appears in our world, send them our progress.
 			TS::Net::OnPeerJoined([]() {
 				SKSE::GetTaskInterface()->AddTask([]() {
 					TS::QuestSync::BroadcastSnapshot();
-					TS::KeySync::BroadcastSnapshot();
-					TS::WorldSync::BroadcastSnapshot();
-					TS::WordSync::BroadcastSnapshot();
-					TS::HouseSync::BroadcastSnapshot();
-					TS::ItemSync::BroadcastSnapshot();
 				});
 			});
 			TS::Net::TryInit();
@@ -139,7 +109,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 	SetupLog();
 	// A little trampoline space for shared waiting's clock hook (WaitSync.cpp).
 	SKSE::Init(a_skse, { .trampoline = true, .trampolineSize = 64 });
-	SKSE::log::info("TogetherSync {} loading on Skyrim {}", SKSE::PluginDeclaration::GetSingleton()->GetVersion().string("."), a_skse->RuntimeVersion().string("."));
+	SKSE::log::info("TogetherSync Lite (quests + waiting only) {} loading on Skyrim {}", SKSE::PluginDeclaration::GetSingleton()->GetVersion().string("."), a_skse->RuntimeVersion().string("."));
 
 	TS::Serialization::Register();
 	TS::PapyrusAPI::Register();

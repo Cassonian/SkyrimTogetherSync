@@ -565,11 +565,9 @@ namespace TS::NameTags
 			{
 				_AdvanceMovie(a_this, a_interval, a_currentTime);
 				try {
+					// TogetherSync Lite: this hook is only the per-frame tick for quest sync and waiting.
+					// No position broadcasts and no overlay (name tags, party frames, pings) are drawn.
 					TS::OnFrame();
-					if (State::inGame) {
-						SendState();
-					}
-					Draw(a_this ? a_this->uiMovie.get() : nullptr);
 				} catch (const std::exception& e) {
 					SKSE::log::error("HUD overlay: {}", e.what());
 				}
