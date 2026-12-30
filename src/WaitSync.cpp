@@ -489,12 +489,35 @@ namespace TS::WaitSync
 			}
 
 			// Did Skyrim Together set the clock since we last wrote it? Then that's the base.
+			// Lite fix: the game's own clock also ticks forward a little every frame. Treating
+			// that tick as a new server time added the offset again on top of an already
+			// offset hour, so the clock (and the sun and lighting) jumped back and forth.
+			// A small forward step from what we wrote is the game's own tick: move the base
+			// along by the same amount. Only a bigger jump is a real reset from the server.
 			const float hour = calendar->gameHour->value;
-			if (g_rawHour < 0.0f || Bits(hour) != g_lastWrittenHour) {
+			if (g_rawHour < 0.0f || g_lastWrittenHour == 0xFFFFFFFF) {
 				g_rawHour = hour;
 				g_rawDay = calendar->gameDay->value;
 				g_rawMonth = calendar->gameMonth->value;
 				g_rawYear = calendar->gameYear->value;
+			} else if (Bits(hour) != g_lastWrittenHour) {
+				double step = static_cast<double>(hour) - static_cast<double>(std::bit_cast<float>(g_lastWrittenHour));
+				if (step < -12.0) {
+					step += 24.0;  // the game's tick crossed midnight
+				}
+				if (step >= 0.0 && step < 0.25) {
+					double raw = static_cast<double>(g_rawHour) + step;
+					if (raw >= 24.0) {
+						raw -= 24.0;
+						AddDays(g_rawDay, g_rawMonth, g_rawYear, 1);
+					}
+					g_rawHour = static_cast<float>(raw);
+				} else {
+					g_rawHour = hour;
+					g_rawDay = calendar->gameDay->value;
+					g_rawMonth = calendar->gameMonth->value;
+					g_rawYear = calendar->gameYear->value;
+				}
 			}
 			if (offset != 0.0) {
 				const double total = static_cast<double>(g_rawHour) + offset;
